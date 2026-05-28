@@ -1,0 +1,11 @@
+# Ficheiro com histórico de preços (dados locais, não vai para o GitHub)
+dodot_precos.json
+
+# Ficheiros Python compilados
+__pycache__/
+*.pyc
+*.pyo
+
+# Ambientes virtuais
+venv/
+.env

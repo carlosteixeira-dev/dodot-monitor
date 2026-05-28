@@ -1,0 +1,66 @@
+# ==============================================================================
+# monitor.yml
+# ==============================================================================
+# Este ficheiro diz ao GitHub Actions O QUÊ fazer e QUANDO fazer.
+#
+# GitHub Actions é um sistema de automação gratuito do GitHub.
+# Corre código nos servidores deles — não precisas de PC ligado.
+#
+# Conceitos importantes:
+#   workflow  → este ficheiro inteiro (um processo automatizado)
+#   trigger   → o que despoleta o workflow (schedule, push, manual)
+#   job       → um conjunto de steps que correm numa máquina virtual
+#   step      → uma acção individual dentro de um job
+# ==============================================================================
+
+name: Dodot Monitor # Nome que aparece no GitHub
+
+on:
+  # TRIGGER 1: Agendamento com cron
+  # Cron é uma sintaxe universal para agendar tarefas:
+  # "0 */4 * * *" significa "aos 0 minutos, a cada 4 horas"
+  # Formato: minuto hora dia-do-mês mês dia-da-semana
+  # Exemplos:
+  #   "0 8 * * *"     → todos os dias às 8h
+  #   "0 */4 * * *"   → a cada 4 horas
+  #   "0 8,20 * * *"  → às 8h e às 20h todos os dias
+  # NOTA: o GitHub usa UTC — Portugal está UTC+1 (inverno) ou UTC+2 (verão)
+  # Para alertas às 8h e 20h hora de Portugal (UTC+1):
+  schedule:
+    - cron: "0 7,19 * * *"  # 7h e 19h UTC = 8h e 20h Portugal (inverno)
+
+  # TRIGGER 2: Correr manualmente pelo botão no GitHub
+  # Útil para testar sem esperar pelo próximo horário agendado
+  workflow_dispatch:
+
+jobs:
+  verificar-precos:
+    # Máquina virtual onde o código vai correr
+    # ubuntu-latest é gratuito e mais do que suficiente
+    runs-on: ubuntu-latest
+
+    steps:
+      # STEP 1: Fazer checkout do repositório
+      # Descarrega o teu código para a máquina virtual
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      # STEP 2: Instalar Python
+      - name: Instalar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # STEP 3: Instalar dependências
+      # O ficheiro requirements.txt lista as bibliotecas necessárias
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # STEP 4: Correr o monitor
+      # As variáveis ${{ secrets.NOME }} vêm dos Secrets do repositório
+      # que vais configurar no GitHub — nunca ficam visíveis no código
+      - name: Verificar preços
+        env:
+          TELEGRAM_TOKEN:   ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python dodot_monitor.py --verificar
